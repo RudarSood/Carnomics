@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnomics — Analytics Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:22px}
+.tool-card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:26px}
+.tool-card h3{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:700;margin-bottom:20px}
+.tool-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.calc-row{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.calc-row label{font-size:.8rem;font-weight:600;color:var(--text-muted)}
+.calc-input{width:100%;padding:10px 14px;background:rgba(255,255,255,.05);border:1.5px solid var(--card-border);border-radius:var(--radius-sm);color:var(--text);font-size:.92rem;font-family:Inter,sans-serif;transition:var(--transition-fast)}
+.calc-input:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px rgba(79,139,255,.12)}
+.result-box{background:linear-gradient(135deg,rgba(79,139,255,.1),rgba(168,85,247,.08));border:1px solid rgba(79,139,255,.2);border-radius:var(--radius-sm);padding:16px;margin-top:16px}
+.result-box h4{font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:4px}
+.result-val{font-family:'Outfit',sans-serif;font-size:1.6rem;font-weight:800;color:var(--primary)}
+.result-sub{font-size:.78rem;color:var(--text-muted);margin-top:4px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.result-mini{background:var(--bg3);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.result-mini .v{font-weight:800;font-size:.95rem;color:var(--text)}
+.result-mini .l{font-size:.72rem;color:var(--text-muted);margin-top:2px}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="app-wrapper" class="dashboard">
+  <div class="main-content" id="main-content">
+    <div class="page-content">
+
+      <div class="page-header">
+        <h1>Analytics Tools</h1>
+        <p>Financial calculators and insights for smarter car ownership decisions</p>
+      </div>
+
+      <div class="tools-grid">
+
+        <!-- EMI Calculator -->
+        <div class="tool-card reveal">
+          <h3><div class="tool-icon" style="background:rgba(79,139,255,.15);color:var(--primary)"><i class="fas fa-calculator"></i></div>EMI Calculator</h3>
+          <div class="calc-row"><label>Car Price (₹ Lakhs)</label><input class="calc-input" type="number" id="emi-price" value="10" step="0.5" oninput="calcEMI()"></div>
+          <div class="calc-row"><label>Down Payment (%)</label><input class="calc-input" type="number" id="emi-down" value="20" min="0" max="100" oninput="calcEMI()"></div>
+          <div class="calc-row"><label>Interest Rate (% per annum)</label><input class="calc-input" type="number" id="emi-rate" value="9" step="0.1" oninput="calcEMI()"></div>
+          <div class="calc-row"><label>Loan Tenure (months)</label><input class="calc-input" type="number" id="emi-tenure" value="60" min="12" max="84" oninput="calcEMI()"></div>
+          <div class="result-box">
+            <h4>Monthly EMI</h4>
+            <div class="result-val" id="emi-result">₹0</div>
+            <div class="result-grid">
+              <div class="result-mini"><div class="v" id="emi-principal">₹0</div><div class="l">Loan Amount</div></div>
+              <div class="result-mini"><div class="v" id="emi-interest">₹0</div><div class="l">Total Interest</div></div>
+              <div class="result-mini"><div class="v" id="emi-total">₹0</div><div class="l">Total Payment</div></div>
+              <div class="result-mini"><div class="v" id="emi-down-val">₹0</div><div class="l">Down Payment</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fuel Cost Calculator -->
+        <div class="tool-card reveal delay-1">
+          <h3><div class="tool-icon" style="background:rgba(245,158,11,.15);color:var(--warning)"><i class="fas fa-gas-pump"></i></div>Fuel Cost Calculator</h3>
+          <div class="calc-row"><label>Daily Distance (km)</label><input class="calc-input" type="number" id="fuel-dist" value="40" oninput="calcFuel()"></div>
+          <div class="calc-row"><label>Mileage (km/l)</label><input class="calc-input" type="number" id="fuel-mileage" value="15" step="0.5" oninput="calcFuel()"></div>
+          <div class="calc-row"><label>Fuel Price (₹/litre)</label><input class="calc-input" type="number" id="fuel-price" value="104" oninput="calcFuel()"></div>
+          <div class="result-box">
+            <h4>Monthly Fuel Cost</h4>
+            <div class="result-val" id="fuel-monthly">₹0</div>
+            <div class="result-grid">
+              <div class="result-mini"><div class="v" id="fuel-daily">₹0</div><div class="l">Daily Cost</div></div>
+              <div class="result-mini"><div class="v" id="fuel-yearly">₹0</div><div class="l">Yearly Cost</div></div>
+              <div class="result-mini"><div class="v" id="fuel-litres">0L</div><div class="l">Monthly Litres</div></div>
+              <div class="result-mini"><div class="v" id="fuel-10yr">₹0</div><div class="l">10-Year Cost</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Depreciation Calculator -->
+        <div class="tool-card reveal delay-2">
+          <h3><div class="tool-icon" style="background:rgba(239,68,68,.15);color:var(--danger)"><i class="fas fa-chart-line-down"></i></div>Depreciation Calculator</h3>
+          <div class="calc-row"><label>Purchase Price (₹ Lakhs)</label><input class="calc-input" type="number" id="dep-price" value="10" step="0.5" oninput="calcDep()"></div>
+          <div class="calc-row"><label>Annual Depreciation Rate (%)</label><input class="calc-input" type="number" id="dep-rate" value="15" step="1" oninput="calcDep()"></div>
+          <div class="calc-row"><label>Years to Calculate</label><input class="calc-input" type="number" id="dep-years" value="5" min="1" max="15" oninput="calcDep()"></div>
+          <div class="result-box">
+            <h4>Value After <span id="dep-yr-label">5</span> Years</h4>
+            <div class="result-val" id="dep-result">₹0</div>
+            <div class="result-sub" id="dep-sub"></div>
+            <div class="result-grid">
+              <div class="result-mini"><div class="v" id="dep-loss">₹0</div><div class="l">Total Loss</div></div>
+              <div class="result-mini"><div class="v" id="dep-pct">0%</div><div class="l">Value Retained</div></div>
+              <div class="result-mini"><div class="v" id="dep-y1">₹0</div><div class="l">After Yr 1</div></div>
+              <div class="result-mini"><div class="v" id="dep-y3">₹0</div><div class="l">After Yr 3</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Cost of Ownership -->
+        <div class="tool-card reveal delay-3">
+          <h3><div class="tool-icon" style="background:rgba(168,85,247,.15);color:var(--accent)"><i class="fas fa-wallet"></i></div>Total Cost of Ownership</h3>
+          <div class="calc-row"><label>Car Price (₹ Lakhs)</label><input class="calc-input" type="number" id="tco-price" value="10" step="0.5" oninput="calcTCO()"></div>
+          <div class="calc-row"><label>Monthly EMI (₹)</label><input class="calc-input" type="number" id="tco-emi" value="15000" oninput="calcTCO()"></div>
+          <div class="calc-row"><label>Monthly Fuel Cost (₹)</label><input class="calc-input" type="number" id="tco-fuel" value="4000" oninput="calcTCO()"></div>
+          <div class="calc-row"><label>Annual Insurance (₹)</label><input class="calc-input" type="number" id="tco-insur" value="25000" oninput="calcTCO()"></div>
+          <div class="calc-row"><label>Annual Maintenance (₹)</label><input class="calc-input" type="number" id="tco-maint" value="12000" oninput="calcTCO()"></div>
+          <div class="result-box">
+            <h4>Monthly Cost of Ownership</h4>
+            <div class="result-val" id="tco-monthly">₹0</div>
+            <div class="result-grid">
+              <div class="result-mini"><div class="v" id="tco-yearly">₹0</div><div class="l">Yearly Cost</div></div>
+              <div class="result-mini"><div class="v" id="tco-5yr">₹0</div><div class="l">5-Year Total</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compare Fuel Types -->
+        <div class="tool-card reveal" style="grid-column:1/-1">
+          <h3><div class="tool-icon" style="background:rgba(34,197,94,.15);color:var(--success)"><i class="fas fa-bolt"></i></div>Electric vs Petrol Cost Comparison</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+            <div>
+              <p style="font-size:.85rem;font-weight:600;margin-bottom:14px;color:var(--accent)">⚡ Electric Vehicle</p>
+              <div class="calc-row"><label>Daily Distance (km)</label><input class="calc-input" type="number" id="ev-dist" value="50" oninput="calcEVvsPetrol()"></div>
+              <div class="calc-row"><label>EV Range (km/charge)</label><input class="calc-input" type="number" id="ev-range" value="400" oninput="calcEVvsPetrol()"></div>
+              <div class="calc-row"><label>Electricity Cost (₹/unit)</label><input class="calc-input" type="number" id="ev-unit" value="8" step="0.5" oninput="calcEVvsPetrol()"></div>
+              <div class="calc-row"><label>Battery Size (kWh)</label><input class="calc-input" type="number" id="ev-batt" value="40" oninput="calcEVvsPetrol()"></div>
+            </div>
+            <div>
+              <p style="font-size:.85rem;font-weight:600;margin-bottom:14px;color:var(--primary)">⛽ Petrol Vehicle</p>
+              <div class="calc-row"><label>Daily Distance (km)</label><input class="calc-input" type="number" id="pet-dist" value="50" oninput="calcEVvsPetrol()"></div>
+              <div class="calc-row"><label>Mileage (km/l)</label><input class="calc-input" type="number" id="pet-mileage" value="15" step="0.5" oninput="calcEVvsPetrol()"></div>
+              <div class="calc-row"><label>Petrol Price (₹/L)</label><input class="calc-input" type="number" id="pet-price" value="104" oninput="calcEVvsPetrol()"></div>
+            </div>
+          </div>
+          <div class="result-box" style="margin-top:4px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
+              <div class="result-mini"><div class="v" style="color:var(--accent)" id="ev-monthly">₹0</div><div class="l">EV Monthly</div></div>
+              <div class="result-mini"><div class="v" id="pet-monthly">₹0</div><div class="l">Petrol Monthly</div></div>
+              <div class="result-mini"><div class="v" style="color:var(--success)" id="ev-saving">₹0</div><div class="l">Monthly Saving</div></div>
+              <div class="result-mini"><div class="v" id="ev-breakeven">—</div><div class="l">Breakeven Yrs</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initSharedNav('analytics');
+  calcEMI(); calcFuel(); calcDep(); calcTCO(); calcEVvsPetrol();
+});
+
+function fmt(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+function fmtL(n){ return '₹'+n.toFixed(2)+'L'; }
+
+function calcEMI(){
+  const P=parseFloat(document.getElementById('emi-price').value||0)*1e5;
+  const d=parseFloat(document.getElementById('emi-down').value||0)/100;
+  const r=parseFloat(document.getElementById('emi-rate').value||0)/12/100;
+  const n=parseInt(document.getElementById('emi-tenure').value||60);
+  const loan=P*(1-d), down=P*d;
+  const emi=r?loan*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):loan/n;
+  const total=emi*n, interest=total-loan;
+  document.getElementById('emi-result').textContent=fmt(emi);
+  document.getElementById('emi-principal').textContent=fmt(loan);
+  document.getElementById('emi-interest').textContent=fmt(interest);
+  document.getElementById('emi-total').textContent=fmt(total+down);
+  document.getElementById('emi-down-val').textContent=fmt(down);
+}
+
+function calcFuel(){
+  const dist=parseFloat(document.getElementById('fuel-dist').value||0);
+  const mil=parseFloat(document.getElementById('fuel-mileage').value||1);
+  const pp=parseFloat(document.getElementById('fuel-price').value||0);
+  const daily=(dist/mil)*pp;
+  const monthly=daily*30, yearly=daily*365, litres=(dist*30)/mil;
+  document.getElementById('fuel-daily').textContent=fmt(daily);
+  document.getElementById('fuel-monthly').textContent=fmt(monthly);
+  document.getElementById('fuel-yearly').textContent=fmt(yearly);
+  document.getElementById('fuel-litres').textContent=Math.round(litres)+'L';
+  document.getElementById('fuel-10yr').textContent=fmt(yearly*10);
+}
+
+function calcDep(){
+  const P=parseFloat(document.getElementById('dep-price').value||0)*1e5;
+  const r=parseFloat(document.getElementById('dep-rate').value||0)/100;
+  const y=parseInt(document.getElementById('dep-years').value||5);
+  document.getElementById('dep-yr-label').textContent=y;
+  const val=P*Math.pow(1-r,y), loss=P-val, pct=Math.round((val/P)*100);
+  document.getElementById('dep-result').textContent=fmt(val);
+  document.getElementById('dep-sub').textContent=`Bought at ${fmt(P)} — Lost ${fmt(loss)}`;
+  document.getElementById('dep-loss').textContent=fmt(loss);
+  document.getElementById('dep-pct').textContent=pct+'%';
+  document.getElementById('dep-y1').textContent=fmt(P*(1-r));
+  document.getElementById('dep-y3').textContent=fmt(P*Math.pow(1-r,3));
+}
+
+function calcTCO(){
+  const emi=parseFloat(document.getElementById('tco-emi').value||0);
+  const fuel=parseFloat(document.getElementById('tco-fuel').value||0);
+  const insur=parseFloat(document.getElementById('tco-insur').value||0)/12;
+  const maint=parseFloat(document.getElementById('tco-maint').value||0)/12;
+  const monthly=emi+fuel+insur+maint;
+  document.getElementById('tco-monthly').textContent=fmt(monthly);
+  document.getElementById('tco-yearly').textContent=fmt(monthly*12);
+  document.getElementById('tco-5yr').textContent=fmt(monthly*60);
+}
+
+function calcEVvsPetrol(){
+  const evDist=parseFloat(document.getElementById('ev-dist').value||0);
+  const evRange=parseFloat(document.getElementById('ev-range').value||1);
+  const unitC=parseFloat(document.getElementById('ev-unit').value||0);
+  const battKwh=parseFloat(document.getElementById('ev-batt').value||0);
+  const petDist=parseFloat(document.getElementById('pet-dist').value||0);
+  const petMile=parseFloat(document.getElementById('pet-mileage').value||1);
+  const petP=parseFloat(document.getElementById('pet-price').value||0);
+  const evDaily=(evDist/evRange)*battKwh*unitC;
+  const petDaily=(petDist/petMile)*petP;
+  const evM=evDaily*30, petM=petDaily*30, saving=petM-evM;
+  document.getElementById('ev-monthly').textContent=fmt(evM);
+  document.getElementById('pet-monthly').textContent=fmt(petM);
+  document.getElementById('ev-saving').textContent=(saving>=0?'+':'')+fmt(saving);
+  document.getElementById('ev-saving').style.color=saving>=0?'var(--success)':'var(--danger)';
+  if(saving>0){
+    const extraEV=10*1e5; // Approx EV premium
+    document.getElementById('ev-breakeven').textContent=(extraEV/(saving*12)).toFixed(1)+' yrs';
+  } else {
+    document.getElementById('ev-breakeven').textContent='EV costly';
+  }
+}
+</script>
+</body>
+</html>

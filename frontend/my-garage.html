@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnomics — My Garage</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Top stats: 3 cards — responsive (avoid inline grid that breaks mobile) */
+.stats-row.garage-stats-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .stats-row.garage-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .stats-row.garage-stats-row { grid-template-columns: 1fr; }
+}
+
+.garage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.garage-panel {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.vehicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(520px, 55vh);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.vehicle-item {
+  border: 1px solid var(--card-border);
+  background: var(--bg2);
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  min-width: 0;
+}
+.vehicle-item:hover,
+.vehicle-item.active {
+  border-color: rgba(79, 139, 255, 0.55);
+  background: rgba(79, 139, 255, 0.08);
+}
+.vehicle-item-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.vehicle-item-text {
+  min-width: 0;
+  flex: 1;
+}
+.vehicle-item-title {
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: break-word;
+}
+.vehicle-item-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.vehicle-item .status-badge {
+  flex-shrink: 0;
+  align-self: flex-start;
+  max-width: 42%;
+  text-align: center;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.garage-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.garage-detail-titles {
+  min-width: 0;
+  flex: 1;
+}
+#d-title {
+  word-break: break-word;
+  line-height: 1.25;
+  margin: 0 0 6px 0;
+}
+#d-sub {
+  word-break: break-word;
+  line-height: 1.45;
+  margin: 0;
+}
+#d-status.garage-detail-status {
+  flex-shrink: 0;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.tcard {
+  background: var(--bg3);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.tcard h4 {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin: 0 0 8px 0;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.tcard p {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(1rem, 2.8vw, 1.25rem);
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.rem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rem-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+.rem-item-body {
+  min-width: 0;
+  flex: 1;
+}
+.rem-item-body .rem-type {
+  font-weight: 700;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  word-break: break-word;
+}
+.rem-item-body .rem-due {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.3;
+}
+.rem-item-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 30px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.status-good { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+.status-needs { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+.status-critical { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+#detail-empty.empty-state {
+  padding: 40px 16px;
+}
+#detail-empty.empty-state i {
+  font-size: 2.5rem;
+}
+
+@media (max-width: 980px) {
+  .garage-grid { grid-template-columns: 1fr; }
+  .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .telemetry-grid { grid-template-columns: 1fr; }
+  .vehicle-item .status-badge { max-width: none; }
+}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="app-wrapper" class="dashboard">
+  <div class="main-content">
+    <div class="page-content">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h1>My Garage</h1>
+          <p>Register your cars and track condition with latest telemetry</p>
+        </div>
+        <button class="btn-primary" id="btn-open-add"><i class="fas fa-plus"></i> Add Vehicle</button>
+      </div>
+
+      <div class="stats-row garage-stats-row">
+        <div class="stat-card blue"><div class="stat-card-icon"><i class="fas fa-car"></i></div><div class="stat-card-info"><h3>Total Vehicles</h3><div class="stat-card-value" id="g-total">0</div></div></div>
+        <div class="stat-card orange"><div class="stat-card-icon"><i class="fas fa-triangle-exclamation"></i></div><div class="stat-card-info"><h3>Need Attention</h3><div class="stat-card-value" id="g-attn">0</div></div></div>
+        <div class="stat-card purple"><div class="stat-card-icon"><i class="fas fa-bell"></i></div><div class="stat-card-info"><h3>Pending Reminders</h3><div class="stat-card-value" id="g-rem">0</div></div></div>
+      </div>
+
+      <div class="garage-grid">
+        <div class="garage-panel reveal">
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:12px">Vehicles</h3>
+          <div class="vehicle-list" id="vehicle-list"></div>
+        </div>
+
+        <div class="garage-panel reveal" id="detail-panel">
+          <div class="empty-state" id="detail-empty">
+            <i class="fas fa-warehouse"></i>
+            <h3>Select a vehicle</h3>
+            <p>Choose a car from your garage to see live condition and reminders.</p>
+          </div>
+          <div id="detail-content" class="hidden">
+            <div class="garage-detail-head">
+              <div class="garage-detail-titles">
+                <h2 id="d-title" style="font-size:1.3rem;font-weight:800"></h2>
+                <p id="d-sub" style="color:var(--text-muted);font-size:.88rem"></p>
+              </div>
+              <span id="d-status" class="status-badge garage-detail-status"></span>
+            </div>
+            <div class="telemetry-grid">
+              <div class="tcard"><h4>Odometer</h4><p id="t-odo">--</p></div>
+              <div class="tcard"><h4>Speed</h4><p id="t-speed">--</p></div>
+              <div class="tcard"><h4>Fuel/Battery</h4><p id="t-fuel">--</p></div>
+              <div class="tcard"><h4>Engine Temp</h4><p id="t-temp">--</p></div>
+            </div>
+
+            <div style="margin-top:16px">
+              <h3 style="font-size:.95rem;font-weight:700">Reminders</h3>
+              <form id="rem-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                <input id="rem-type" placeholder="Reminder type" required style="flex:1;min-width:140px;padding:10px;border-radius:8px;border:1px solid var(--card-border);background:var(--bg2);color:var(--text)">
+                <input id="rem-date" type="date" required style="padding:10px;border-radius:8px;border:1px solid var(--card-border);background:var(--bg2);color:var(--text)">
+                <button class="btn-secondary" type="submit"><i class="fas fa-plus"></i> Add</button>
+              </form>
+              <div class="rem-list" id="rem-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="add-vehicle-modal" style="display:none">
+  <div class="modal-content" style="max-width:520px">
+    <button class="modal-close" id="close-add-modal"><i class="fas fa-times"></i></button>
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:14px">Add Vehicle</h2>
+    <form id="vehicle-form">
+      <div class="form-group"><label>Nickname</label><div class="input-wrap"><i class="fas fa-tag"></i><input id="v-nickname" required placeholder="My Daily Car"></div></div>
+      <div class="form-group"><label>Plate Number</label><div class="input-wrap"><i class="fas fa-hashtag"></i><input id="v-plate" required placeholder="KA01AB1234"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label>Make</label><div class="input-wrap"><i class="fas fa-industry"></i><input id="v-make" required placeholder="Tata"></div></div>
+        <div class="form-group"><label>Model</label><div class="input-wrap"><i class="fas fa-car-side"></i><input id="v-model" required placeholder="Nexon EV Max"></div></div>
+      </div>
+      <div class="form-group"><label>Year</label><div class="input-wrap"><i class="fas fa-calendar"></i><input id="v-year" required type="number" min="1980" max="2100" placeholder="2024"></div></div>
+      <button class="btn-primary" style="width:100%;justify-content:center" type="submit"><i class="fas fa-check"></i> Save Vehicle</button>
+    </form>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="shared.js"></script>
+<script src="garage.js"></script>
+</body>
+</html>

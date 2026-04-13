@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnomics — Service Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.service-grid{display:grid;grid-template-columns:380px 1fr;gap:24px}
+.service-form{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:26px}
+.sr-list{display:flex;flex-direction:column;gap:14px}
+.sr-card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:18px;display:flex;gap:16px;align-items:flex-start;transition:var(--transition)}
+.sr-card:hover{border-color:rgba(79,139,255,.3);transform:translateX(4px)}
+.sr-icon{width:44px;height:44px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.sr-info h4{font-size:.92rem;font-weight:700;margin-bottom:4px}
+.sr-info p{font-size:.8rem;color:var(--text-muted);line-height:1.4}
+.sr-meta{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.sr-tag{font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:50px;background:var(--bg3)}
+.sr-date{font-size:.75rem;color:var(--text-muted);margin-left:auto;white-space:nowrap}
+.sr-delete{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:var(--danger);width:28px;height:28px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0;transition:var(--transition-fast)}
+.sr-delete:hover{background:rgba(239,68,68,.25)}
+#sv-type option{color:#000;background:#fff}
+@media(max-width:900px){.service-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="app-wrapper" class="dashboard">
+  <div class="main-content" id="main-content">
+    <div class="page-content">
+
+      <div class="page-header">
+        <h1>Service Tracker</h1>
+        <p>Log and track all your vehicle service records in one place</p>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-row" style="margin-bottom:24px">
+        <div class="stat-card blue"><div class="stat-card-icon"><i class="fas fa-wrench"></i></div>
+          <div class="stat-card-info"><h3>Total Services</h3><div class="stat-card-value" id="st-total">—</div></div></div>
+        <div class="stat-card green"><div class="stat-card-icon"><i class="fas fa-rupee-sign"></i></div>
+          <div class="stat-card-info"><h3>Total Spent</h3><div class="stat-card-value" id="st-spent">—</div></div></div>
+        <div class="stat-card purple"><div class="stat-card-icon"><i class="fas fa-calendar"></i></div>
+          <div class="stat-card-info"><h3>Last Service</h3><div class="stat-card-value" id="st-last" style="font-size:1.1rem">—</div></div></div>
+        <div class="stat-card orange"><div class="stat-card-icon"><i class="fas fa-bell"></i></div>
+          <div class="stat-card-info"><h3>Due This Month</h3><div class="stat-card-value" id="st-due">0</div></div></div>
+      </div>
+
+      <div class="service-grid">
+        <!-- Form -->
+        <div class="service-form reveal">
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:20px"><i class="fas fa-plus" style="color:var(--primary);margin-right:8px"></i>Add Service Record</h3>
+          <form id="service-form">
+            <div class="form-group"><label>Vehicle</label>
+              <div class="input-wrap"><i class="fas fa-car"></i><input type="text" id="sv-vehicle" placeholder="e.g. KA01AB1234" required></div></div>
+            <div class="form-group"><label>Service Type</label>
+              <div class="input-wrap"><i class="fas fa-wrench"></i>
+                <select id="sv-type" style="width:100%;padding:12px 14px 12px 40px;background:rgba(255,255,255,.04);border:1.5px solid var(--card-border);border-radius:var(--radius-sm);color:var(--text);font-family:Inter,sans-serif">
+                  <option>Oil Change</option><option>Tyre Rotation</option><option>Brake Service</option>
+                  <option>AC Service</option><option>General Service</option><option>Battery Replacement</option>
+                  <option>Periodic Maintenance</option><option>Insurance Renewal</option><option>Other</option>
+                </select>
+              </div></div>
+            <div class="form-group"><label>Service Date</label>
+              <div class="input-wrap"><i class="fas fa-calendar"></i><input type="date" id="sv-date" required></div></div>
+            <div class="form-group"><label>Next Service Date (Optional)</label>
+              <div class="input-wrap"><i class="fas fa-calendar-check"></i><input type="date" id="sv-next"></div></div>
+            <div class="form-group"><label>Cost (₹)</label>
+              <div class="input-wrap"><i class="fas fa-rupee-sign"></i><input type="number" id="sv-cost" placeholder="e.g. 3500" min="0"></div></div>
+            <div class="form-group"><label>Odometer Reading (km)</label>
+              <div class="input-wrap"><i class="fas fa-gauge"></i><input type="number" id="sv-odometer" placeholder="e.g. 15000" min="0"></div></div>
+            <div class="form-group"><label>Notes</label>
+              <textarea id="sv-notes" rows="3" placeholder="Any additional notes..." style="width:100%;padding:12px;background:rgba(255,255,255,.04);border:1.5px solid var(--card-border);border-radius:var(--radius-sm);color:var(--text);font-family:Inter,sans-serif;resize:vertical;font-size:.92rem"></textarea></div>
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center" id="sv-btn">
+              <span id="sv-btn-text">Add Service Record</span>
+              <span class="spinner" id="sv-spinner" style="display:none"></span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Records List -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="font-weight:700">Service History <span id="record-count" style="font-size:.8rem;color:var(--text-muted);margin-left:4px"></span></h3>
+            <div class="search-bar" style="width:200px;border-radius:var(--radius-sm)">
+              <i class="fas fa-search"></i>
+              <input type="text" id="sr-search" placeholder="Search records...">
+            </div>
+          </div>
+          <div id="sr-list" class="sr-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="shared.js"></script>
+<script>
+let records = [];
+const TYPE_COLORS = { 'Oil Change':'blue','Tyre Rotation':'purple','Brake Service':'danger','AC Service':'orange','Battery Replacement':'orange','Insurance Renewal':'info','General Service':'green','Periodic Maintenance':'green','Other':'blue' };
+const TYPE_ICONS  = { 'Oil Change':'fa-oil-can','Tyre Rotation':'fa-circle-dot','Brake Service':'fa-circle-stop','AC Service':'fa-snowflake','Battery Replacement':'fa-battery-half','Insurance Renewal':'fa-shield-halved','General Service':'fa-wrench','Periodic Maintenance':'fa-calendar-check','Other':'fa-toolbox' };
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSharedNav('service');
+  // Set today as default date
+  document.getElementById('sv-date').valueAsDate = new Date();
+  document.getElementById('sr-search').addEventListener('input', e => renderRecords(e.target.value));
+  document.getElementById('service-form').addEventListener('submit', handleAddService);
+  await loadRecords();
+});
+
+async function loadRecords() {
+  const list = document.getElementById('sr-list');
+  list.innerHTML = '<div class="empty-state" style="padding:40px"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const data = await apiFetch('/services');
+    records = data.data || [];
+    updateStats();
+    renderRecords('');
+  } catch(err) {
+    list.innerHTML = `<div class="empty-state"><i class="fas fa-wifi-slash"></i><h3>Could not load records</h3><p>${err.message}</p></div>`;
+  }
+}
+
+function updateStats() {
+  document.getElementById('st-total').textContent = records.length;
+  const total = records.reduce((s,r)=>s+(r.cost||0),0);
+  document.getElementById('st-spent').textContent = '₹'+total.toLocaleString('en-IN');
+  if(records.length){
+    const sorted = [...records].sort((a,b)=>new Date(b.serviceDate)-new Date(a.serviceDate));
+    document.getElementById('st-last').textContent = new Date(sorted[0].serviceDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+  }
+  const now = new Date(), m = now.getMonth(), y = now.getFullYear();
+  const due = records.filter(r=>{ if(!r.nextServiceDate) return false; const d=new Date(r.nextServiceDate); return d.getMonth()===m&&d.getFullYear()===y; }).length;
+  document.getElementById('st-due').textContent = due;
+}
+
+function renderRecords(q) {
+  const list = document.getElementById('sr-list');
+  const filtered = q ? records.filter(r=>(r.vehicleNumber||'').toLowerCase().includes(q.toLowerCase())||(r.serviceType||'').toLowerCase().includes(q.toLowerCase())) : records;
+  document.getElementById('record-count').textContent = `(${filtered.length})`;
+  if(!filtered.length){ list.innerHTML='<div class="empty-state"><i class="fas fa-clipboard-list"></i><h3>No records yet</h3><p>Add your first service record to get started</p></div>'; return; }
+  const sorted = [...filtered].sort((a,b)=>new Date(b.serviceDate)-new Date(a.serviceDate));
+  list.innerHTML = sorted.map(r => {
+    const color = TYPE_COLORS[r.serviceType]||'blue';
+    const icon  = TYPE_ICONS[r.serviceType]||'fa-wrench';
+    const colorMap = {blue:'79,139,255',purple:'168,85,247',green:'34,197,94',orange:'245,158,11',danger:'239,68,68',info:'56,189,248'};
+    const rgb = colorMap[color]||'79,139,255';
+    return `
+    <div class="sr-card reveal">
+      <div class="sr-icon" style="background:rgba(${rgb},.15);color:rgb(${rgb})"><i class="fas ${icon}"></i></div>
+      <div class="sr-info" style="flex:1">
+        <h4>${r.serviceType||'Service'}</h4>
+        <p><i class="fas fa-car" style="margin-right:5px"></i>${r.vehicleNumber||'—'} ${r.odometer?'• '+r.odometer.toLocaleString()+' km':''}${r.notes?'<br><span>'+r.notes+'</span>':''}</p>
+        <div class="sr-meta">
+          ${r.cost?`<span class="sr-tag" style="background:rgba(34,197,94,.1);color:var(--success)">₹${r.cost.toLocaleString('en-IN')}</span>`:''}
+          ${r.nextServiceDate?`<span class="sr-tag" style="background:rgba(245,158,11,.1);color:var(--warning)"><i class="fas fa-calendar-check" style="margin-right:4px"></i>Next: ${new Date(r.nextServiceDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</span>`:''}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0">
+        <div class="sr-date">${new Date(r.serviceDate||Date.now()).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+        <button class="sr-delete" onclick="deleteRecord('${r._id}')"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+  initScrollReveal();
+}
+
+async function handleAddService(e) {
+  e.preventDefault();
+  const btn = document.getElementById('sv-btn');
+  const sp  = document.getElementById('sv-spinner');
+  btn.disabled=true; sp.style.display='inline-block';
+  try {
+    const body = {
+      vehicleNumber: document.getElementById('sv-vehicle').value.trim().toUpperCase(),
+      serviceType:   document.getElementById('sv-type').value,
+      serviceDate:   document.getElementById('sv-date').value,
+      nextServiceDate: document.getElementById('sv-next').value || undefined,
+      cost:     parseFloat(document.getElementById('sv-cost').value)||0,
+      odometer: parseInt(document.getElementById('sv-odometer').value)||undefined,
+      notes:    document.getElementById('sv-notes').value.trim(),
+    };
+    await apiFetch('/services', { method:'POST', body:JSON.stringify(body) });
+    Notify.success('Record Added!', `${body.serviceType} logged for ${body.vehicleNumber}`);
+    document.getElementById('service-form').reset();
+    document.getElementById('sv-date').valueAsDate = new Date();
+    await loadRecords();
+  } catch(err) { Notify.error('Failed to add', err.message); }
+  finally { btn.disabled=false; sp.style.display='none'; }
+}
+
+async function deleteRecord(id) {
+  if(!confirm('Delete this service record?')) return;
+  try {
+    await apiFetch('/services/'+id, { method:'DELETE' });
+    records = records.filter(r=>r._id!==id);
+    updateStats(); renderRecords(document.getElementById('sr-search').value);
+    Notify.success('Deleted', 'Service record removed');
+  } catch(err) { Notify.error('Failed', err.message); }
+}
+</script>
+</body>
+</html>

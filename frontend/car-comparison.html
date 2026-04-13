@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnomics — Car Comparison</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.compare-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:28px}
+.compare-slot{background:var(--card);border:2px dashed var(--card-border);border-radius:var(--radius);padding:20px;text-align:center;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;transition:var(--transition);position:relative}
+.compare-slot.has-car{border-style:solid;border-color:rgba(79,139,255,.3)}
+.slot-img{width:100%;height:160px;object-fit:contain;background:var(--bg3);padding:8px;border-radius:var(--radius-sm);margin-bottom:12px}
+.slot-name{font-weight:800;font-size:1rem;margin-bottom:4px}
+.slot-brand{font-size:.8rem;color:var(--text-muted);margin-bottom:12px}
+.slot-price{font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:800;color:var(--primary);margin-bottom:10px}
+.slot-empty-icon{font-size:2.5rem;color:var(--text-dim);margin-bottom:12px}
+.slot-remove{position:absolute;top:10px;right:10px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:var(--danger);width:28px;height:28px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem}
+.table-wrapper{overflow-x:auto}
+.compare-table{width:100%;border-collapse:collapse}
+.compare-table th,.compare-table td{padding:14px 18px;text-align:center;border-bottom:1px solid var(--card-border);font-size:.88rem}
+.compare-table th{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);background:var(--bg3)}
+.compare-table td:first-child{text-align:left;font-weight:600;color:var(--text-muted);background:var(--bg2)}
+.compare-table tr:hover td{background:var(--card)}
+.compare-table .best{color:var(--success);font-weight:700}
+.chart-wrap{height:320px;position:relative}
+@media(max-width:768px){.compare-slots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="app-wrapper" class="dashboard">
+  <div class="main-content" id="main-content">
+    <div class="page-content">
+
+      <div class="page-header">
+        <h1>Car Comparison</h1>
+        <p>Compare up to 3 cars side by side — specs, price, and performance</p>
+      </div>
+
+      <!-- Selection Slots -->
+      <div class="compare-slots" id="compare-slots">
+        <div class="compare-slot" id="slot-0" onclick="openPickerForSlot(0)">
+          <i class="fas fa-car slot-empty-icon"></i>
+          <div style="font-weight:700;margin-bottom:6px">Select a Car</div>
+          <p style="font-size:.82rem;color:var(--text-muted)">Click to pick the first car</p>
+          <button class="btn-secondary" style="margin-top:14px"><i class="fas fa-plus"></i> Add Car</button>
+        </div>
+        <div class="compare-slot" id="slot-1" onclick="openPickerForSlot(1)">
+          <i class="fas fa-car slot-empty-icon"></i>
+          <div style="font-weight:700;margin-bottom:6px">Select a Car</div>
+          <p style="font-size:.82rem;color:var(--text-muted)">Click to pick the second car</p>
+          <button class="btn-secondary" style="margin-top:14px"><i class="fas fa-plus"></i> Add Car</button>
+        </div>
+        <div class="compare-slot" id="slot-2" onclick="openPickerForSlot(2)">
+          <i class="fas fa-car slot-empty-icon"></i>
+          <div style="font-weight:700;margin-bottom:6px">Select a Car</div>
+          <p style="font-size:.82rem;color:var(--text-muted)">Click to pick the third car</p>
+          <button class="btn-secondary" style="margin-top:14px"><i class="fas fa-plus"></i> Add Car</button>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div id="compare-section" style="display:none">
+        <div class="chart-card reveal" style="margin-bottom:22px">
+          <div class="chart-header"><h3>Radar Comparison</h3></div>
+          <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+        </div>
+        <div class="chart-card reveal">
+          <div class="card-header"><h3>Detailed Specs</h3></div>
+          <div class="table-wrapper">
+            <table class="compare-table" id="compare-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <div id="compare-placeholder" class="empty-state" style="margin-top:32px">
+        <i class="fas fa-scale-balanced"></i>
+        <h3>Select at least 2 cars to compare</h3>
+        <p>Pick cars from the database above and we'll compare them for you in real-time</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Car Picker Modal -->
+<div class="modal hidden" id="car-picker-modal" style="display:none">
+  <div class="modal-content" style="max-width:560px">
+    <button class="modal-close" id="close-picker"><i class="fas fa-times"></i></button>
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:16px"><i class="fas fa-magnifying-glass" style="color:var(--primary);margin-right:8px"></i>Choose a Car</h2>
+    <div class="search-bar" style="margin-bottom:16px;border-radius:var(--radius-sm)">
+      <i class="fas fa-search"></i>
+      <input type="text" id="picker-search" placeholder="Search cars...">
+    </div>
+    <div id="picker-list" style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="shared.js"></script>
+<script>
+let allCars = [], selectedCars = [null, null, null], activeSlot = 0, radarChart = null;
+let pickerCars = [];
+const REQUIRED_CARS = [
+  { brand:'Maruti Suzuki', model:'Baleno', type:'Hatchback', price:6.61, mileage:22.35, fuelType:'Petrol', power:89, torque:113, safetyRating:4 },
+  { brand:'Mahindra', model:'XUV700', type:'SUV', price:13.45, mileage:17.19, fuelType:'Diesel', power:197, torque:380, safetyRating:5 },
+];
+
+function normalizeCarIdentity(brand, model) {
+  return `${(brand || '').trim().toLowerCase()}|${(model || '').trim().toLowerCase()}`;
+}
+
+function ensureRequiredCars(cars) {
+  const list = Array.isArray(cars) ? [...cars] : [];
+  const existing = new Set(list.map(c => normalizeCarIdentity(c.brand, c.model)));
+  for (const requiredCar of REQUIRED_CARS) {
+    const key = normalizeCarIdentity(requiredCar.brand, requiredCar.model);
+    if (!existing.has(key)) {
+      list.push({ ...requiredCar });
+      existing.add(key);
+    }
+  }
+  return list;
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSharedNav('comparison');
+  document.getElementById('close-picker').addEventListener('click', closePicker);
+  document.getElementById('car-picker-modal').addEventListener('click', e => { if(e.target===e.currentTarget) closePicker(); });
+  document.getElementById('picker-search').addEventListener('input', e => renderPickerList(e.target.value));
+  await loadCars();
+});
+
+async function loadCars() {
+  try {
+    const data = await apiFetch('/cars');
+    allCars = ensureRequiredCars(data.data || []);
+  } catch(err) {
+    console.warn('Falling back to local sample cars (comparison):', err.message);
+    allCars = [
+      { brand:'Tata',          model:'Nexon EV Max', type:'SUV',       price:19.04, mileage:437,  fuelType:'Electric', power:143, torque:250, safetyRating:5 },
+      { brand:'Maruti Suzuki', model:'Baleno',       type:'Hatchback', price:6.61,  mileage:22.35,fuelType:'Petrol',   power:89,  torque:113, safetyRating:4 },
+      { brand:'Mahindra',      model:'XUV700',       type:'SUV',       price:13.45, mileage:17.19,fuelType:'Diesel',   power:197, torque:380, safetyRating:5 },
+      { brand:'Hyundai',       model:'Creta',        type:'SUV',       price:10.87, mileage:16.8, fuelType:'Petrol',   power:115, torque:144, safetyRating:4 },
+      { brand:'Toyota',        model:'Innova Hycross',type:'MPV',      price:18.99, mileage:21.1, fuelType:'Hybrid',   power:186, torque:206, safetyRating:5 },
+      { brand:'MG',            model:'ZS EV',        type:'SUV',       price:18.98, mileage:461,  fuelType:'Electric', power:176, torque:280, safetyRating:4 },
+    ];
+    allCars = ensureRequiredCars(allCars);
+  }
+}
+
+function openPickerForSlot(idx) {
+  activeSlot = idx;
+  document.getElementById('picker-search').value = '';
+  renderPickerList('');
+  const modal = document.getElementById('car-picker-modal');
+  modal.classList.remove('hidden'); modal.style.display = 'flex';
+}
+function closePicker() {
+  const modal = document.getElementById('car-picker-modal');
+  modal.classList.add('hidden'); modal.style.display = 'none';
+}
+
+function renderPickerList(q) {
+  const cars = q ? allCars.filter(c=>(c.brand+' '+c.model).toLowerCase().includes(q.toLowerCase())) : allCars;
+  pickerCars = cars;
+  const list = document.getElementById('picker-list');
+  list.innerHTML = cars.map((c, idx) => `
+    <div class="picker-item" data-idx="${idx}"
+      style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition-fast)"
+      onmouseover="this.style.borderColor='rgba(79,139,255,.5)'" onmouseout="this.style.borderColor='var(--card-border)'">
+      <img src="${resolveCarImage(c)}" style="width:64px;height:44px;object-fit:contain;background:var(--bg3);padding:3px;border-radius:6px" loading="lazy"
+           onerror="this.onerror=null; this.src=getCarImage('${(c.brand||'').replace(/'/g, "\\'")}','${(c.model||'').replace(/'/g, "\\'")}'); fetchCarImage('${(c.brand||'').replace(/'/g, "\\'")}','${(c.model||'').replace(/'/g, "\\'")}').then(u=>{ if(u) this.src=u; });">
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:.9rem">${c.brand} ${c.model}</div>
+        <div style="font-size:.75rem;color:var(--text-muted)">${c.type||''} • ${c.fuelType||''}</div>
+      </div>
+      <div style="font-weight:800;font-size:.95rem;color:var(--primary)">${formatPrice(c.price)}</div>
+    </div>`).join('') || '<p style="text-align:center;color:var(--text-muted);padding:20px">No cars found</p>';
+
+  // Event delegation: avoid inline JSON onclick (fragile escaping)
+  list.onclick = (e) => {
+    const item = e.target.closest('.picker-item');
+    if (!item) return;
+    const idx = Number(item.dataset.idx);
+    if (!Number.isFinite(idx) || !pickerCars[idx]) return;
+    selectCar(pickerCars[idx]);
+  };
+}
+
+function selectCar(car) {
+  selectedCars[activeSlot] = car;
+  closePicker();
+  updateSlot(activeSlot, car);
+  updateComparison();
+}
+
+function updateSlot(idx, car) {
+  const slot = document.getElementById('slot-'+idx);
+  slot.classList.add('has-car');
+  slot.innerHTML = `
+    <button class="slot-remove" onclick="event.stopPropagation();removeSlot(${idx})"><i class="fas fa-times"></i></button>
+    <img src="${resolveCarImage(car)}" class="slot-img" loading="lazy"
+         onerror="this.onerror=null; this.src=getCarImage('${(car.brand||'').replace(/'/g, "\\'")}','${(car.model||'').replace(/'/g, "\\'")}'); fetchCarImage('${(car.brand||'').replace(/'/g, "\\'")}','${(car.model||'').replace(/'/g, "\\'")}').then(u=>{ if(u) this.src=u; });">
+    <div class="slot-name">${car.model}</div>
+    <div class="slot-brand">${car.brand} • ${car.type||'Car'}</div>
+    ${fuelBadge(car.fuelType)}
+    <div class="slot-price" style="margin-top:10px">${formatPrice(car.price)}</div>
+    <button class="btn-ghost" style="margin-top:8px;padding:7px 16px;font-size:.82rem" onclick="event.stopPropagation();openPickerForSlot(${idx})"><i class="fas fa-swap-arrows"></i> Change</button>`;
+}
+
+function removeSlot(idx) {
+  selectedCars[idx] = null;
+  const slot = document.getElementById('slot-'+idx);
+  slot.classList.remove('has-car');
+  const labels = ['first','second','third'];
+  slot.innerHTML = `
+    <i class="fas fa-car slot-empty-icon"></i>
+    <div style="font-weight:700;margin-bottom:6px">Select a Car</div>
+    <p style="font-size:.82rem;color:var(--text-muted)">Click to pick the ${labels[idx]} car</p>
+    <button class="btn-secondary" style="margin-top:14px"><i class="fas fa-plus"></i> Add Car</button>`;
+  slot.onclick = () => openPickerForSlot(idx);
+  updateComparison();
+}
+
+function updateComparison() {
+  const cars = selectedCars.filter(Boolean);
+  document.getElementById('compare-section').style.display = cars.length >= 2 ? 'block' : 'none';
+  document.getElementById('compare-placeholder').style.display = cars.length >= 2 ? 'none' : 'flex';
+  if(cars.length < 2) return;
+
+  // Build table
+  const rows = [
+    ['Price', c=>formatPrice(c.price), true, false],
+    ['Mileage', c=>(c.mileage||0)+(c.fuelType==='Electric'?' km':' km/l'), false, true],
+    ['Power', c=>(c.power||0)+' bhp', false, true],
+    ['Torque', c=>c.torque?(c.torque+' Nm'):'—', false, true],
+    ['Safety', c=>'⭐'.repeat(c.safetyRating||0), false, true],
+    ['Fuel Type', c=>c.fuelType||'—', false, false],
+    ['Type', c=>c.type||'—', false, false],
+  ];
+  const heads = ['Specification', ...cars.map(c=>`${c.brand}<br><strong>${c.model}</strong>`)];
+  let html = `<thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  for(const [label, fn, lowBetter, highBetter] of rows){
+    const vals = cars.map(fn);
+    const nums = cars.map(c=>parseFloat(fn(c)));
+    const best = highBetter ? Math.max(...nums) : lowBetter ? Math.min(...nums) : null;
+    html += `<tr><td>${label}</td>${vals.map((v,i)=>`<td class="${best!==null&&nums[i]===best?'best':''}">${v}</td>`).join('')}</tr>`;
+  }
+  document.getElementById('compare-table').innerHTML = html + '</tbody>';
+
+  // Radar chart (delay a tick so the canvas has non-zero size)
+  setTimeout(() => {
+    const canvas = document.getElementById('radarChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    if(radarChart) radarChart.destroy();
+
+    const labels2 = ['Price Score','Mileage','Power','Torque','Safety'];
+    const maxVals  = [50, 500, 300, 500, 5];
+    const datasets = cars.map((c,i)=>({
+      label: c.brand+' '+c.model,
+      data: [c.price||0, c.mileage||0, c.power||0, c.torque||0, c.safetyRating||0].map((v,j)=>Math.round((v/maxVals[j])*100)),
+      borderColor: ['rgba(79,139,255,1)','rgba(168,85,247,1)','rgba(34,197,94,1)'][i],
+      backgroundColor: ['rgba(79,139,255,.15)','rgba(168,85,247,.15)','rgba(34,197,94,.15)'][i],
+      pointBackgroundColor: ['rgba(79,139,255,1)','rgba(168,85,247,1)','rgba(34,197,94,1)'][i],
+      pointRadius: 4, borderWidth: 2,
+    }));
+
+    radarChart = new Chart(canvas, {
+      type: 'radar',
+      data: { labels: labels2, datasets },
+      options: { responsive:true, maintainAspectRatio:false,
+        scales: { r: { beginAtZero:true, max:100, grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#8888aa',backdropColor:'transparent',font:{size:10}}, pointLabels:{color:'#aaaacc',font:{size:11}} }},
+        plugins: { legend:{ labels:{color:'#8888aa',font:{family:'Inter'}} } }
+      }
+    });
+  }, 0);
+}
+</script>
+</body>
+</html>

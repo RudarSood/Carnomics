@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnomics — Car Database</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.filter-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:50px;background:var(--card);border:1.5px solid var(--card-border);color:var(--text-muted);font-size:.82rem;font-weight:600;cursor:pointer;transition:var(--transition-fast)}
+.filter-chip.active,.filter-chip:hover{border-color:var(--primary);color:var(--primary);background:rgba(79,139,255,.1)}
+.price-range{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:50px;background:var(--card);border:1.5px solid var(--card-border)}
+.price-range input[type=range]{width:100px;accent-color:var(--primary)}
+.car-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.ccard{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);overflow:hidden;transition:var(--transition);cursor:pointer}
+.ccard:hover{transform:translateY(-6px);border-color:rgba(79,139,255,.4);box-shadow:0 20px 40px rgba(0,0,0,.3)}
+.ccard-img{height:190px;overflow:hidden;background:var(--bg3);position:relative;padding:10px}
+.ccard-img img{width:100%;height:100%;object-fit:contain;transition:transform .35s ease}
+.ccard:hover .ccard-img img{transform:scale(1.02)}
+.ccard-badges{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+.safety-stars{color:#f59e0b;font-size:.75rem}
+.ccard-body{padding:18px}
+.ccard-title{font-size:1rem;font-weight:700;margin-bottom:2px}
+.ccard-brand{font-size:.8rem;color:var(--text-muted);margin-bottom:12px}
+.ccard-specs{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cspec{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--text-muted)}
+.cspec i{color:var(--primary);font-size:.75rem}
+.ccard-footer{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--card-border)}
+.ccard-price{font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:800;color:var(--primary)}
+.ccard-actions{display:flex;gap:8px}
+.no-results{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)}
+.no-results i{font-size:3rem;margin-bottom:12px;display:block;color:var(--text-dim)}
+/* Modal */
+.car-modal{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease}
+.car-modal.hidden{display:none}
+.car-modal-content{background:var(--bg2);border:1px solid var(--card-border);border-radius:var(--radius-lg);max-width:720px;width:100%;max-height:90vh;overflow-y:auto;animation:scaleIn .3s ease}
+.car-modal-img{height:280px;overflow:hidden;border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:14px;background:var(--bg3)}
+.car-modal-img img{width:100%;height:100%;object-fit:contain}
+.car-modal-body{padding:28px}
+.car-modal-specs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.spec-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--card);border-radius:var(--radius-sm);font-size:.87rem}
+.spec-row label{color:var(--text-muted);font-weight:500}
+.spec-row span{font-weight:700}
+@media(max-width:640px){.car-modal-specs{grid-template-columns:1fr}.car-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div id="app-wrapper" class="dashboard">
+  <div class="main-content" id="main-content">
+    <div class="page-content">
+
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px">
+        <div>
+          <h1>Car Database</h1>
+          <p style="color:var(--text-muted);margin-top:4px">Explore <span id="total-count">—</span> cars with detailed specs and pricing</p>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="chart-card reveal" style="margin-bottom:22px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+          <div class="search-bar" style="flex:1;min-width:200px;border-radius:var(--radius-sm)">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-input" placeholder="Search by name, brand...">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="fuel-filters">
+            <button class="filter-chip active" data-fuel="All"><i class="fas fa-circle-dot"></i> All</button>
+            <button class="filter-chip" data-fuel="Petrol"><i class="fas fa-gas-pump"></i> Petrol</button>
+            <button class="filter-chip" data-fuel="Diesel"><i class="fas fa-oil-can"></i> Diesel</button>
+            <button class="filter-chip" data-fuel="Electric"><i class="fas fa-bolt"></i> Electric</button>
+            <button class="filter-chip" data-fuel="Hybrid"><i class="fas fa-leaf"></i> Hybrid</button>
+            <button class="filter-chip" data-fuel="CNG"><i class="fas fa-wind"></i> CNG</button>
+          </div>
+          <div class="price-range" title="Max price filter">
+            <i class="fas fa-tag" style="color:var(--primary);font-size:.8rem"></i>
+            <span style="font-size:.8rem;color:var(--text-muted);white-space:nowrap">Max:</span>
+            <input type="range" id="price-filter" min="5" max="50" value="50" step="1">
+            <span id="price-val" style="font-size:.8rem;font-weight:700;white-space:nowrap">₹50L</span>
+          </div>
+          <select class="filter-select" id="sort-select">
+            <option value="default">Sort By</option>
+            <option value="price-asc">Price ↑</option>
+            <option value="price-desc">Price ↓</option>
+            <option value="mileage">Best Mileage</option>
+            <option value="power">Most Power</option>
+            <option value="rating">Safety Rating</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Car Grid -->
+      <div class="car-grid" id="car-grid">
+        <div class="no-results"><i class="fas fa-spinner fa-spin"></i><p>Loading cars...</p></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Car Detail Modal -->
+<div class="car-modal hidden" id="car-detail-modal">
+  <div class="car-modal-content">
+    <div class="car-modal-img"><img id="modal-img" src="" alt="Car"></div>
+    <div class="car-modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <h2 id="modal-title" style="font-size:1.5rem;font-weight:800"></h2>
+          <div id="modal-brand" style="color:var(--text-muted);font-size:.9rem"></div>
+        </div>
+        <button onclick="document.getElementById('car-detail-modal').classList.add('hidden')" class="btn-icon" style="flex-shrink:0"><i class="fas fa-times"></i></button>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px" id="modal-badges"></div>
+      <div class="car-modal-specs" id="modal-specs"></div>
+      <div id="modal-features" style="margin-top:16px"></div>
+      <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+        <a href="car-comparison.html" class="btn-primary" style="flex:1;justify-content:center;text-align:center"><i class="fas fa-scale-balanced"></i> Compare</a>
+        <button onclick="document.getElementById('car-detail-modal').classList.add('hidden')" class="btn-ghost" style="flex:1;justify-content:center"><i class="fas fa-times"></i> Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Car Modal -->
+<div class="modal hidden" id="add-car-modal" style="display:none">
+  <div class="modal-content">
+    <button class="modal-close" onclick="document.getElementById('add-car-modal').classList.add('hidden');document.getElementById('add-car-modal').style.display='none'"><i class="fas fa-times"></i></button>
+    <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:20px"><i class="fas fa-plus" style="color:var(--primary);margin-right:8px"></i>Add New Car</h2>
+    <form id="add-car-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group"><label>Brand</label><div class="input-wrap"><i class="fas fa-car"></i><input type="text" id="add-brand" placeholder="e.g. Tata" required></div></div>
+        <div class="form-group"><label>Model</label><div class="input-wrap"><i class="fas fa-tag"></i><input type="text" id="add-model" placeholder="e.g. Nexon EV" required></div></div>
+        <div class="form-group"><label>Type</label><div class="input-wrap"><i class="fas fa-car-side"></i><input type="text" id="add-type" placeholder="SUV / Sedan..." required></div></div>
+        <div class="form-group"><label>Fuel Type</label><div class="input-wrap"><i class="fas fa-gas-pump"></i>
+          <select id="add-fuel" style="width:100%;padding:12px 14px 12px 40px;background:rgba(255,255,255,.04);border:1.5px solid var(--card-border);border-radius:var(--radius-sm);color:var(--text);font-family:Inter,sans-serif">
+            <option>Petrol</option><option>Diesel</option><option>Electric</option><option>Hybrid</option><option>CNG</option>
+          </select>
+        </div></div>
+        <div class="form-group"><label>Price (Lakhs)</label><div class="input-wrap"><i class="fas fa-rupee-sign"></i><input type="number" id="add-price" placeholder="e.g. 13.45" step="0.01" required></div></div>
+        <div class="form-group"><label>Mileage (km/l or km range)</label><div class="input-wrap"><i class="fas fa-gauge"></i><input type="number" id="add-mileage" placeholder="e.g. 17.5" step="0.1" required></div></div>
+        <div class="form-group"><label>Power (bhp)</label><div class="input-wrap"><i class="fas fa-bolt"></i><input type="number" id="add-power" placeholder="e.g. 115" required></div></div>
+        <div class="form-group"><label>Safety Rating (1-5)</label><div class="input-wrap"><i class="fas fa-shield"></i><input type="number" id="add-safety" placeholder="e.g. 5" min="1" max="5" required></div></div>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center;margin-top:8px" id="add-submit-btn">
+        <span>Add Car to Database</span><span class="spinner" style="display:none" id="add-spinner"></span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="shared.js"></script>
+<script>
+let allCars = [], filteredCars = [];
+const REQUIRED_CARS = [
+  { brand:'Maruti Suzuki', model:'Baleno', type:'Hatchback', price:6.61, mileage:22.35, fuelType:'Petrol', power:89, torque:113, safetyRating:4, features:['Heads-up Display','360 Camera','Cruise Control'] },
+  { brand:'Mahindra', model:'XUV700', type:'SUV', price:13.45, mileage:17.19, fuelType:'Diesel', power:197, torque:380, safetyRating:5, features:['ADAS','Panoramic Sunroof','Dual Zone AC'] },
+];
+
+function getSafeCarId(car) {
+  const rawId = car?._id ?? car?.id;
+  if (typeof rawId === 'string' || typeof rawId === 'number') return String(rawId);
+  if (rawId && typeof rawId === 'object') {
+    if (typeof rawId.$oid === 'string') return rawId.$oid;
+    if (typeof rawId.toString === 'function') {
+      const text = rawId.toString();
+      if (text && text !== '[object Object]') return text;
+    }
+  }
+  return 'N/A';
+}
+
+function normalizeCarIdentity(brand, model) {
+  return `${(brand || '').trim().toLowerCase()}|${(model || '').trim().toLowerCase()}`;
+}
+
+function ensureRequiredCars(cars) {
+  const list = Array.isArray(cars) ? [...cars] : [];
+  const existing = new Set(list.map(c => normalizeCarIdentity(c.brand, c.model)));
+  for (const requiredCar of REQUIRED_CARS) {
+    const key = normalizeCarIdentity(requiredCar.brand, requiredCar.model);
+    if (!existing.has(key)) {
+      list.push({ ...requiredCar });
+      existing.add(key);
+    }
+  }
+  return list;
+}
+
+function openAddCarModal() {
+  const modal = document.getElementById('add-car-modal');
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSharedNav('car-database');
+
+  // Price slider
+  const slider = document.getElementById('price-filter');
+  const priceVal = document.getElementById('price-val');
+  slider.addEventListener('input', () => { priceVal.textContent = '₹'+slider.value+'L'; applyFilters(); });
+
+  // Fuel filters
+  document.getElementById('fuel-filters').addEventListener('click', e => {
+    const chip = e.target.closest('[data-fuel]');
+    if(!chip) return;
+    document.querySelectorAll('[data-fuel]').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    applyFilters();
+  });
+
+  // Search & sort
+  document.getElementById('search-input').addEventListener('input', applyFilters);
+  document.getElementById('sort-select').addEventListener('change', applyFilters);
+
+  // Close modal on backdrop
+  document.getElementById('car-detail-modal').addEventListener('click', e => { if(e.target===e.currentTarget) e.currentTarget.classList.add('hidden'); });
+
+  // Add car modal open/close
+  document.getElementById('add-car-modal').addEventListener('click', e => {
+    if(e.target===e.currentTarget){ e.currentTarget.classList.add('hidden'); e.currentTarget.style.display='none'; }
+  });
+
+  await loadCars();
+
+  // Add car form
+  document.getElementById('add-car-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('add-submit-btn');
+    const sp  = document.getElementById('add-spinner');
+    btn.disabled=true; sp.style.display='inline-block';
+    try {
+      await apiFetch('/cars', { method:'POST', body: JSON.stringify({
+        brand: document.getElementById('add-brand').value.trim(),
+        model: document.getElementById('add-model').value.trim(),
+        type:  document.getElementById('add-type').value.trim(),
+        fuelType: document.getElementById('add-fuel').value,
+        price: parseFloat(document.getElementById('add-price').value),
+        mileage: parseFloat(document.getElementById('add-mileage').value),
+        power:  parseInt(document.getElementById('add-power').value),
+        safetyRating: parseInt(document.getElementById('add-safety').value),
+      }) });
+      document.getElementById('add-car-modal').classList.add('hidden');
+      document.getElementById('add-car-modal').style.display='none';
+      document.getElementById('add-car-form').reset();
+      Notify.success('Car Added!', 'New car added to the database.');
+      await loadCars();
+    } catch(err) {
+      Notify.error('Failed', err.message);
+    } finally { btn.disabled=false; sp.style.display='none'; }
+  });
+});
+
+async function loadCars() {
+  try {
+    const data = await apiFetch('/cars');
+    allCars = ensureRequiredCars(data.data || []);
+    document.getElementById('total-count').textContent = allCars.length;
+    // Render immediately with placeholders, then fetch real images in parallel
+    applyFilters();
+    // Prefetch all Wikipedia images in background
+    const imagePromises = allCars.map(car => fetchCarImage(car.brand, car.model));
+    await Promise.allSettled(imagePromises);
+    // Re-render with real images now in cache
+    renderCars();
+  } catch(err) {
+    console.warn('Falling back to local sample cars:', err.message);
+    // Fallback cars so the page still works without the API
+    allCars = [
+      { brand:'Tata',          model:'Nexon EV Max', type:'SUV',       price:19.04, mileage:437,  fuelType:'Electric', power:143, torque:250, safetyRating:5, features:['Sunroof','Ventilated Seats','JBL Sound'] },
+      { brand:'Maruti Suzuki', model:'Baleno',       type:'Hatchback', price:6.61,  mileage:22.35,fuelType:'Petrol',   power:89,  torque:113, safetyRating:4, features:['Heads-up Display','360 Camera','Cruise Control'] },
+      { brand:'Mahindra',      model:'XUV700',       type:'SUV',       price:13.45, mileage:17.19,fuelType:'Diesel',   power:197, torque:380, safetyRating:5, features:['ADAS','Panoramic Sunroof','Dual Zone AC'] },
+      { brand:'Hyundai',       model:'Creta',        type:'SUV',       price:10.87, mileage:16.8, fuelType:'Petrol',   power:115, torque:144, safetyRating:4, features:['BlueLink','Bose Sound','Ventilated Seats'] },
+      { brand:'Toyota',        model:'Innova Hycross',type:'MPV',      price:18.99, mileage:21.1, fuelType:'Hybrid',   power:186, torque:206, safetyRating:5, features:['Strong Hybrid','Panoramic Roof','Captain Seats'] },
+      { brand:'MG',            model:'ZS EV',        type:'SUV',       price:18.98, mileage:461,  fuelType:'Electric', power:176, torque:280, safetyRating:4, features:['i-SMART','PM 2.5 Filter','Panoramic Sunroof'] },
+      { brand:'Kia',           model:'Seltos',       type:'SUV',       price:10.89, mileage:17.7, fuelType:'Petrol',   power:115, torque:144, safetyRating:4, features:['Bose Sound','Sunroof','Drive Mode Select'] },
+      { brand:'Honda',         model:'City',         type:'Sedan',     price:11.49, mileage:17.8, fuelType:'Petrol',   power:121, torque:145, safetyRating:4, features:['Lane Watch','Honda Sensing','Wireless Charging'] },
+      { brand:'Tata',          model:'Punch EV',     type:'Hatchback', price:10.99, mileage:421,  fuelType:'Electric', power:122, torque:190, safetyRating:5, features:['360 View Camera','Arcade.ev','Z-Connect'] },
+      { brand:'Maruti Suzuki', model:'Grand Vitara', type:'SUV',       price:10.45, mileage:27.97,fuelType:'Hybrid',   power:116, torque:122, safetyRating:5, features:['Strong Hybrid','Sunroof','Heads-Up Display'] },
+    ];
+    allCars = ensureRequiredCars(allCars);
+    document.getElementById('total-count').textContent = allCars.length;
+    applyFilters();
+  }
+}
+
+function applyFilters() {
+  const q     = document.getElementById('search-input').value.toLowerCase().trim();
+  const fuel  = document.querySelector('[data-fuel].active')?.dataset.fuel || 'All';
+  const maxP  = parseFloat(document.getElementById('price-filter').value);
+  const sort  = document.getElementById('sort-select').value;
+
+  filteredCars = allCars.filter(c => {
+    const matchQ    = !q || (c.brand+' '+c.model).toLowerCase().includes(q);
+    const matchFuel = fuel==='All' || c.fuelType===fuel;
+    const matchP    = !c.price || c.price <= maxP;
+    return matchQ && matchFuel && matchP;
+  });
+
+  if(sort==='price-asc')   filteredCars.sort((a,b)=>a.price-b.price);
+  if(sort==='price-desc')  filteredCars.sort((a,b)=>b.price-a.price);
+  if(sort==='mileage')     filteredCars.sort((a,b)=>b.mileage-a.mileage);
+  if(sort==='power')       filteredCars.sort((a,b)=>b.power-a.power);
+  if(sort==='rating')      filteredCars.sort((a,b)=>b.safetyRating-a.safetyRating);
+
+  renderCars();
+}
+
+function renderCars() {
+  const grid = document.getElementById('car-grid');
+  if(!filteredCars.length){ grid.innerHTML='<div class="no-results"><i class="fas fa-magnifying-glass"></i><p>No cars match your filters</p></div>'; return; }
+  grid.innerHTML = filteredCars.map((car,i) => {
+    const img   = resolveCarImage(car);
+    const stars = Array(5).fill(0).map((_,k) =>
+      `<i class="fas fa-star" style="color:${k<(car.safetyRating||0)?'#f59e0b':'#374151'};font-size:.7rem"></i>`
+    ).join('');
+    const rangeLabel = car.fuelType === 'Electric' ? 'Range' : 'Mileage';
+    const rangeUnit  = car.fuelType === 'Electric' ? 'km' : 'km/l';
+    return `
+    <div class="ccard reveal delay-${(i%4)+1}" onclick='openCarModal(JSON.parse(decodeURIComponent("${encodeURIComponent(JSON.stringify(car))}")))'>
+      <div class="ccard-img">
+        <img src="${img}" alt="${car.brand} ${car.model}" loading="lazy"
+             onerror="this.onerror=null; this.src=getCarImage('${(car.brand||'').replace(/'/g, "\\'")}','${(car.model||'').replace(/'/g, "\\'")}'); fetchCarImage('${(car.brand||'').replace(/'/g, "\\'")}','${(car.model||'').replace(/'/g, "\\'")}').then(u=>{ if(u) this.src=u; });"
+             data-car-key="${car.brand} ${car.model}">
+        <div class="ccard-badges">${fuelBadge(car.fuelType)}</div>
+        ${car.safetyRating===5?'<div style="position:absolute;top:12px;right:12px;background:rgba(34,197,94,.9);color:#fff;font-size:.65rem;font-weight:700;padding:3px 8px;border-radius:50px"><i class="fas fa-shield-halved"></i> 5★ NCAP</div>':''}
+      </div>
+      <div class="ccard-body">
+        <div class="ccard-title">${car.model||'—'}</div>
+        <div class="ccard-brand">${car.brand||'—'} <span style="color:var(--card-border)">•</span> ${car.type||'Car'}</div>
+        <div class="ccard-specs">
+          <div class="cspec" title="${rangeLabel}"><i class="fas fa-gauge-high"></i>${car.mileage||'—'} ${rangeUnit}</div>
+          <div class="cspec" title="Power"><i class="fas fa-bolt"></i>${car.power||'—'} bhp</div>
+          ${car.torque?`<div class="cspec" title="Torque"><i class="fas fa-rotate"></i>${car.torque} Nm</div>`:''}
+        </div>
+        <div style="margin-bottom:10px">${stars} <span style="font-size:.72rem;color:var(--text-muted);margin-left:4px">${car.safetyRating||0}/5 safety</span></div>
+        <div class="ccard-footer">
+          <div class="ccard-price">${formatPrice(car.price)}</div>
+          <div class="ccard-actions">
+            <button class="btn-icon" title="Compare" onclick="event.stopPropagation();window.location.href='car-comparison.html'"><i class="fas fa-scale-balanced"></i></button>
+            <button class="btn-icon" title="View Details" onclick="event.stopPropagation();openCarModal(JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify(car))}')))" ><i class="fas fa-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  initScrollReveal();
+  // Async: fetch real Wikipedia images and replace placeholders
+  preloadCarImages(filteredCars);
+}
+
+async function openCarModal(car) {
+  const imgEl = document.getElementById('modal-img');
+  imgEl.onerror = () => {
+    imgEl.onerror = null;
+    imgEl.src = getCarImage(car.brand, car.model);
+    fetchCarImage(car.brand, car.model).then(url => { if (url) imgEl.src = url; });
+  };
+  imgEl.src = resolveCarImage(car);
+  // Only async-fetch when car has no valid provided image,
+  // so a broken/slow custom URL can't overwrite a working fallback.
+  if (!hasProvidedCarImage(car)) {
+    fetchResolvedCarImage(car).then(url => { if (url) imgEl.src = url; });
+  }
+  document.getElementById('modal-title').textContent = car.model||'—';
+  document.getElementById('modal-brand').textContent = `${car.brand||'—'} • ${car.type||'Car'}`;
+  document.getElementById('modal-badges').innerHTML  = fuelBadge(car.fuelType)
+    + (car.safetyRating===5 ? '<span style="background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);padding:2px 10px;border-radius:50px;font-size:.72rem;font-weight:700;margin-left:6px"><i class="fas fa-shield-halved"></i> 5★ NCAP</span>' : '');
+
+  const rangeLabel = car.fuelType === 'Electric' ? 'Range' : 'Mileage';
+  const rangeUnit  = car.fuelType === 'Electric' ? 'km range' : 'km/l';
+  const fuelLabel  = car.fuelType === 'Electric' ? 'Powertrain' : 'Fuel Type';
+
+  document.getElementById('modal-specs').innerHTML = [
+    ['Car ID',       getSafeCarId(car)],
+    ['Price',        formatPrice(car.price)],
+    [rangeLabel,     `${car.mileage||'—'} ${rangeUnit}`],
+    ['Power',        `${car.power||'—'} bhp`],
+    ['Torque',       car.torque ? `${car.torque} Nm` : '—'],
+    [fuelLabel,      car.fuelType||'—'],
+    ['Body Type',    car.type||'—'],
+    ['Safety Rating',`${'⭐'.repeat(car.safetyRating||0)} (${car.safetyRating||0}/5)`],
+    ['Brand',        car.brand||'—'],
+  ].map(([l,v])=>`<div class="spec-row"><label>${l}</label><span>${v}</span></div>`).join('');
+
+  document.getElementById('modal-features').innerHTML = car.features?.length
+    ? `<div style="font-weight:700;margin-bottom:10px;font-size:.9rem"><i class="fas fa-star" style="color:#f59e0b;margin-right:6px"></i>Key Features</div>
+       <div style="display:flex;flex-wrap:wrap;gap:8px">${car.features.map(f=>`<span style="padding:5px 14px;background:rgba(79,139,255,.1);border:1px solid rgba(79,139,255,.3);border-radius:50px;font-size:.8rem;color:var(--primary)"><i class="fas fa-check" style="font-size:.65rem;margin-right:4px"></i>${f}</span>`).join('')}</div>`
+    : '<div style="color:var(--text-dim);font-size:.85rem;margin-top:8px">No features listed</div>';
+  document.getElementById('car-detail-modal').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
